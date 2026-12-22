@@ -1,0 +1,679 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "SEC EDGAR 8-K Material Event & Risk Signal API",
+    "description": "\n**Turn any U.S. public company's Form 8-K filings into a scored, agent-ready risk signal.**\n\nSEC EDGAR 8-K Material Event & Risk Signal API reads official, free, keyless **SEC EDGAR** data —\nthe **submissions JSON** (`data.sec.gov/submissions/CIK##########.json`, including EDGAR's structured\nForm 8-K `items` field such as `\"1.05,9.01\"`), the **company ticker → CIK map**\n(`www.sec.gov/files/company_tickers.json`) and **EDGAR full-text search**\n(`efts.sec.gov/LATEST/search-index`) — and turns Form 8-K filings into one normalized JSON response.\n\n### What you get\n\n- **`event_severity_score` (0–100)** + **`alert_level`** (`critical` / `high` / `medium` / `low` / `info`)\n  with an auditable `score_breakdown`:\n  `event_severity_score = min(100, round(top_item_base_score + 0.15 × sum(other non-routine item base scores ≥ 40)))`\n- **`primary_category`** + **`categories`** — `cyber_incident`, `leadership_change`, `restatement`,\n  `bankruptcy`, `material_agreement`, `agreement_termination`, `impairment`, `delisting`,\n  `auditor_change`, `change_of_control`, `debt_acceleration`, `acquisition_disposition`, `earnings`, …\n- **`summary_signals`** — plain-language signals an AI agent or research bot can branch on\n  (e.g. `\"Item 1.05 — Material cybersecurity incident disclosed — assess breach scope…\"`).\n- **`company_risk_score` (0–100)** — company-level roll-up over the window\n  (`top non-routine event + min(10, 2 × count(other non-routine events ≥ 50))`; routine earnings/exhibit\n  filings never contribute), plus `category_counts`, `item_counts` and `latest_material_event`.\n- **Official SEC filing links** (`filing_url`, `document_url`) for every event.\n- **`evidence`** — data source, window (`as_of`, `window_start`), request counts, EDGAR search totals.\n\n### Endpoints\n\n| Method | Path | operationId (MCP tool name) | Purpose |\n| --- | --- | --- | --- |\n| GET | `/health` | `health_check` | Liveness probe |\n| GET | `/` | `service_index` | Service metadata + scoring model + endpoint list |\n| POST | `/v1/company-events` | `company_8k_events` | All Form 8-K events for one company (ticker or CIK) in a window, scored |\n| POST | `/v1/cyber-incidents` | `cyber_incident_8k_events` | Item 1.05 material cybersecurity incidents — one company or market-wide |\n| POST | `/v1/executive-changes` | `executive_change_8k_events` | Item 5.02 officer/director changes — one company or market-wide |\n\n### Form 8-K items covered (scored 0–100)\n\n| Item | Event | Base score |\n| --- | --- | --- |\n| 1.03 | Bankruptcy or receivership | 100 |\n| 1.05 | Material cybersecurity incident | 92 |\n| 4.02 | Non-reliance on prior financials (restatement) | 90 |\n| 2.06 | Material impairment | 85 |\n| 5.01 | Change in control | 82 |\n| 3.01 | Delisting / listing-standard failure | 80 |\n| 2.04 | Debt acceleration / trigger event | 78 |\n| 4.01 | Change in certifying accountant | 74 |\n| 1.02 | Termination of a material agreement | 72 |\n| 2.01 | Completed acquisition or disposition | 70 |\n| 2.05 | Exit or disposal costs | 68 |\n| 1.01 | Entry into a material agreement | 65 |\n| 5.02 | Director/officer departure, election or appointment | 62 |\n| 6.04 | Failure to make a required distribution (ABS) | 62 |\n| 1.04 | Mine safety shutdown / violation | 58 |\n| 3.03 | Material modification to security-holder rights | 58 |\n| 2.03 | New direct financial obligation | 55 |\n| 5.04 | Temporary benefit-plan trading suspension | 50 |\n| 2.02 | Results of operations (earnings) — routine | 50 |\n| 5.03 | Bylaws/articles/fiscal-year amendment | 45 |\n| 5.06 | Change in shell-company status | 40 |\n| 3.02 | Unregistered equity sale | 35 |\n| 6.02 / 6.03 | ABS servicer/trustee or credit-enhancement change | 35 |\n| 5.05 | Code of ethics amendment / waiver | 30 |\n| 7.01 | Regulation FD disclosure — routine | 25 |\n| 8.01 | Other events — routine | 25 |\n| 5.07 | Shareholder vote results — routine | 20 |\n| 6.01 / 6.05 | ABS disclosures — routine | 15 |\n| 9.01 | Financial statements and exhibits — routine | 5 |\n\nRoutine items (`2.02`, `5.07`, `6.01`, `6.05`, `7.01`, `8.01`, `9.01`) are scored individually but never\ncompound an event score and never contribute to `company_risk_score`.\n\n### Sources and compliance\n\n- SEC EDGAR public JSON endpoints (no API key, no login). Every request sends a declarative\n  `User-Agent` header (`SEC_EDGAR_USER_AGENT` env var; set it to your own agent + contact email) per the\n  SEC Internet Security Policy and fair-access rate limits (well under 10 requests/second).\n- Stateless: nothing is stored between calls. Responses are cached in-process for a short TTL.\n- **Honest limits:** scoring uses Form 8-K item metadata (codes, dates, form type) only — it does not\n  parse the narrative filing text, so it cannot tell a CEO resignation from a routine director\n  appointment inside Item 5.02, or quantify a breach inside Item 1.05. Market-wide scans use EDGAR\n  full-text search (top relevance-ranked hits, up to 500 scanned per call; see `evidence.search_truncated`).\n  `filings.recent` covers the latest ~1,000 filings per company (typically 5–10+ years).\n- Informational signal only — not investment, legal or accounting advice. Independent tool, not\n  affiliated with or endorsed by the SEC.\n",
+    "contact": {
+      "name": "SEC EDGAR 8-K Material Event & Risk Signal API"
+    },
+    "license": {
+      "name": "Commercial API - RapidAPI / API.market listing"
+    },
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "/",
+      "description": "Current host (RapidAPI / API.market gateway or direct deployment)"
+    }
+  ],
+  "paths": {
+    "/": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Service index",
+        "description": "Service metadata, version, endpoint list, Form 8-K item base-score table and scoring model.",
+        "operationId": "service_index",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Service Index"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Health check",
+        "description": "Liveness probe. Returns status, service name, version and the SEC EDGAR source list.",
+        "operationId": "health_check",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Health Check"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/company-events": {
+      "post": {
+        "tags": [
+          "company-events"
+        ],
+        "summary": "Scored Form 8-K events for one company (ticker or CIK)",
+        "description": "Resolve a stock `ticker` (SEC company_tickers.json) or `cik` to a company, read its official SEC EDGAR submissions JSON, and return every Form 8-K / 8-K/A filing in the look-back window with: `event_severity_score` (0–100) + `alert_level`, `primary_category` + `categories`, `item_codes` + `item_details`, `summary_signals`, `is_routine`, an auditable `score_breakdown`, and official `filing_url` / `document_url`. The `summary` rolls the window up into `company_risk_score` (0–100, non-routine events only), `category_counts`, `item_counts`, `latest_material_event` and `summary_signals`. Optional `item_codes` filter (e.g. `[\"1.05\"]`), `min_severity_score`, `include_routine`, `sort` (`date_desc` / `severity_desc`) and `as_of` (reproducible backtest date).",
+        "operationId": "company_8k_events",
+        "parameters": [
+          {
+            "name": "X-RapidAPI-Proxy-Secret",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Rapidapi-Proxy-Secret"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompanyEventsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Company profile, scored 8-K event list, company risk summary, scoring model and evidence.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Company 8K Events"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/cyber-incidents": {
+      "post": {
+        "tags": [
+          "cyber-incidents"
+        ],
+        "summary": "Item 1.05 material cybersecurity incident 8-K filings (company or market-wide)",
+        "description": "Find Form 8-K filings disclosing a **material cybersecurity incident (Item 1.05)**. Pass `ticker` or `cik` to scan one company's submissions JSON, or omit both to run a market-wide EDGAR full-text search (`q=\"Item 1.05\"`, forms=8-K, custom date range) and return every hit whose structured item list contains `1.05`, scored with `event_severity_score` (base 92 → `critical`), `alert_level`, `summary_signals`, company identity (name, ticker, CIK, SIC, location) and official filing links. Returns `summary` (total EDGAR matches, hits scanned, `companies_affected`, `top_companies`, `max_event_severity_score`, `alert_level`, `summary_signals`) and `evidence`.",
+        "operationId": "cyber_incident_8k_events",
+        "parameters": [
+          {
+            "name": "X-RapidAPI-Proxy-Secret",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Rapidapi-Proxy-Secret"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CyberIncidentsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Scored Item 1.05 cyber-incident 8-K events, affected companies and summary signals.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Cyber Incident 8K Events"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/executive-changes": {
+      "post": {
+        "tags": [
+          "executive-changes"
+        ],
+        "summary": "Item 5.02 officer/director change 8-K filings (company or market-wide)",
+        "description": "Find Form 8-K filings under **Item 5.02** (departure, election or appointment of directors and certain officers; compensatory arrangements). Pass `ticker` or `cik` to scan one company's submissions JSON, or omit both to run a market-wide EDGAR full-text search (`q=\"Item 5.02\"`, forms=8-K, custom date range), filter to hits whose structured item list contains `5.02`, and score each with `event_severity_score` (base 62 → `high`), `alert_level`, `summary_signals`, company identity and official filing links. Returns `summary` (total EDGAR matches, hits scanned, `companies_affected`, `top_companies`, `max_event_severity_score`, `alert_level`, `summary_signals`) and `evidence` (including `search_truncated` when EDGAR has more hits than the 500-hit scan cap).",
+        "operationId": "executive_change_8k_events",
+        "parameters": [
+          {
+            "name": "X-RapidAPI-Proxy-Secret",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Rapidapi-Proxy-Secret"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExecutiveChangesRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Scored Item 5.02 executive-change 8-K events, affected companies and summary signals.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Executive Change 8K Events"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "CompanyEventsRequest": {
+        "properties": {
+          "ticker": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ticker",
+            "description": "SEC ticker (e.g. `AAPL`, `BRK-B`). Required unless `cik` is supplied. Case-insensitive."
+          },
+          "cik": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cik",
+            "description": "SEC Central Index Key (digits or zero-padded 10 digits, e.g. `320193` / `0000320193`). Required unless `ticker` is supplied."
+          },
+          "days": {
+            "type": "integer",
+            "maximum": 1825.0,
+            "minimum": 1.0,
+            "title": "Days",
+            "description": "Look-back window in days ending on `as_of` (default 365; max 1825 = 5 years).",
+            "default": 365
+          },
+          "item_codes": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Codes",
+            "description": "Keep only 8-K filings whose structured items include ANY of these Form 8-K item codes (e.g. `[\"1.05\",\"5.02\"]`; a comma-separated string is accepted too)."
+          },
+          "min_severity_score": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Min Severity Score",
+            "description": "Keep only events with `event_severity_score >= min_severity_score` (0–100, default 0).",
+            "default": 0
+          },
+          "include_routine": {
+            "type": "boolean",
+            "title": "Include Routine",
+            "description": "Include routine items (2.02 earnings, 5.07 votes, 7.01 Reg FD, 8.01 other events, 9.01 exhibits, 6.01/6.05 ABS). Set false for non-routine events only.",
+            "default": true
+          },
+          "include_amendments": {
+            "type": "boolean",
+            "title": "Include Amendments",
+            "description": "Include Form 8-K/A amendments (default true).",
+            "default": true
+          },
+          "sort": {
+            "type": "string",
+            "title": "Sort",
+            "description": "`date_desc` (most recent first, default) or `severity_desc` (highest event_severity_score first).",
+            "default": "date_desc"
+          },
+          "limit": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Limit",
+            "description": "Maximum events to return (default 25, max 100). Summary always covers all matched events.",
+            "default": 25
+          },
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of",
+            "description": "End date of the look-back window (YYYY-MM-DD, default: today UTC). Useful for reproducible backtests."
+          }
+        },
+        "type": "object",
+        "title": "CompanyEventsRequest",
+        "examples": [
+          {
+            "summary": "Apple 8-K events, last 2 years, most recent first",
+            "value": {
+              "days": 730,
+              "limit": 10,
+              "ticker": "AAPL"
+            }
+          },
+          {
+            "summary": "Only material cyber incidents (Item 1.05) for United Natural Foods by CIK",
+            "value": {
+              "cik": "1020859",
+              "days": 1825,
+              "item_codes": [
+                "1.05"
+              ],
+              "sort": "severity_desc"
+            }
+          },
+          {
+            "summary": "High-severity non-routine events only, backtested as of a past date",
+            "value": {
+              "as_of": "2026-12-23",
+              "days": 90,
+              "include_routine": false,
+              "min_severity_score": 60,
+              "ticker": "UNFI"
+            }
+          }
+        ]
+      },
+      "CyberIncidentsRequest": {
+        "properties": {
+          "ticker": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ticker",
+            "description": "Optional. Narrow the scan to one company by SEC ticker. Omit both `ticker` and `cik` for a market-wide EDGAR full-text scan."
+          },
+          "cik": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cik",
+            "description": "Optional. Narrow the scan to one company by CIK (digits or 10-digit zero-padded)."
+          },
+          "days": {
+            "type": "integer",
+            "maximum": 730.0,
+            "minimum": 1.0,
+            "title": "Days",
+            "description": "Look-back window in days ending on `as_of` (default 90; max 730).",
+            "default": 90
+          },
+          "min_severity_score": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Min Severity Score",
+            "description": "Keep only events with `event_severity_score >=` this value (default 0).",
+            "default": 0
+          },
+          "include_amendments": {
+            "type": "boolean",
+            "title": "Include Amendments",
+            "description": "Include Form 8-K/A amendments (default true).",
+            "default": true
+          },
+          "sort": {
+            "type": "string",
+            "title": "Sort",
+            "description": "`date_desc` (default) or `severity_desc`.",
+            "default": "date_desc"
+          },
+          "limit": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Limit",
+            "description": "Maximum events to return (default 25, max 100).",
+            "default": 25
+          },
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of",
+            "description": "End date of the look-back window (YYYY-MM-DD, default today UTC)."
+          }
+        },
+        "type": "object",
+        "title": "CyberIncidentsRequest",
+        "examples": [
+          {
+            "summary": "Market-wide Item 1.05 cyber-incident 8-Ks in the last 90 days",
+            "value": {
+              "days": 90,
+              "limit": 25
+            }
+          },
+          {
+            "summary": "One company's cyber-incident 8-Ks (UNFI, last 2 years)",
+            "value": {
+              "days": 730,
+              "ticker": "UNFI"
+            }
+          },
+          {
+            "summary": "Market-wide scan as of a fixed date (reproducible backtest)",
+            "value": {
+              "as_of": "2026-12-23",
+              "days": 90,
+              "limit": 10
+            }
+          }
+        ]
+      },
+      "ExecutiveChangesRequest": {
+        "properties": {
+          "ticker": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ticker",
+            "description": "Optional. Narrow the scan to one company by SEC ticker. Omit both `ticker` and `cik` for a market-wide EDGAR full-text scan."
+          },
+          "cik": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cik",
+            "description": "Optional. Narrow the scan to one company by CIK (digits or 10-digit zero-padded)."
+          },
+          "days": {
+            "type": "integer",
+            "maximum": 730.0,
+            "minimum": 1.0,
+            "title": "Days",
+            "description": "Look-back window in days ending on `as_of` (default 14; max 730).",
+            "default": 14
+          },
+          "min_severity_score": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Min Severity Score",
+            "description": "Keep only events with `event_severity_score >=` this value (default 0).",
+            "default": 0
+          },
+          "include_amendments": {
+            "type": "boolean",
+            "title": "Include Amendments",
+            "description": "Include Form 8-K/A amendments (default true).",
+            "default": true
+          },
+          "sort": {
+            "type": "string",
+            "title": "Sort",
+            "description": "`date_desc` (default) or `severity_desc`.",
+            "default": "date_desc"
+          },
+          "limit": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Limit",
+            "description": "Maximum events to return (default 25, max 100).",
+            "default": 25
+          },
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of",
+            "description": "End date of the look-back window (YYYY-MM-DD, default today UTC)."
+          }
+        },
+        "type": "object",
+        "title": "ExecutiveChangesRequest",
+        "examples": [
+          {
+            "summary": "Market-wide Item 5.02 officer/director-change 8-Ks in the last 14 days",
+            "value": {
+              "days": 14,
+              "limit": 25
+            }
+          },
+          {
+            "summary": "Apple's leadership-change 8-Ks (Item 5.02), last 2 years",
+            "value": {
+              "days": 730,
+              "sort": "date_desc",
+              "ticker": "AAPL"
+            }
+          },
+          {
+            "summary": "Market-wide scan as of a fixed date, highest severity first",
+            "value": {
+              "as_of": "2026-12-23",
+              "days": 7,
+              "limit": 10,
+              "sort": "severity_desc"
+            }
+          }
+        ]
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "health",
+      "description": "Liveness and service info"
+    },
+    {
+      "name": "company-events",
+      "description": "Scored Form 8-K events for one company (ticker or CIK)"
+    },
+    {
+      "name": "cyber-incidents",
+      "description": "Item 1.05 material cybersecurity incident 8-K filings"
+    },
+    {
+      "name": "executive-changes",
+      "description": "Item 5.02 officer/director change 8-K filings"
+    }
+  ]
+}

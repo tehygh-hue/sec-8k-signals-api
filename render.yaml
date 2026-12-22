@@ -1,0 +1,31 @@
+services:
+  - type: web
+    name: sec-8k-signal-api
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.6
+      # SEC fair-access policy requires a descriptive User-Agent with a contact email.
+      # Replace with your own contact before going live (or set it in the Render dashboard).
+      - key: SEC_EDGAR_USER_AGENT
+        value: "sec-8k-signal-api/1.0 (contact: admin@sec8k-signals.example)"
+      # Set this in the Render dashboard after creating the service, then paste the
+      # same value into RapidAPI's "Secret Headers" (X-RapidAPI-Proxy-Secret).
+      # Leaving it unset disables the gateway check.
+      - key: RAPIDAPI_PROXY_SECRET
+        sync: false
+      # In-process cache for SEC submissions JSON per CIK (seconds). 0 disables.
+      - key: SUBMISSIONS_CACHE_TTL_SECONDS
+        value: "300"
+      # Company ticker -> CIK map cache (seconds). The SEC file updates daily.
+      - key: TICKERS_CACHE_TTL_SECONDS
+        value: "86400"
+      # EDGAR full-text search page cache (seconds).
+      - key: EFTS_CACHE_TTL_SECONDS
+        value: "300"
