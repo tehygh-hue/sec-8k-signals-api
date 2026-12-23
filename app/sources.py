@@ -30,7 +30,7 @@ from typing import Any
 import httpx
 
 USER_AGENT = os.environ.get("SEC_EDGAR_USER_AGENT") or (
-    "sec-8k-signal-api/1.0 (contact: admin@sec8k-signals.example)"
+    "sec-8k-signal-api/1.0 (tehygh@gmail.com)"
 )
 SUBMISSIONS_URL = "https://data.sec.gov/submissions/CIK{cik10}.json"
 TICKERS_URL = "https://www.sec.gov/files/company_tickers.json"

@@ -168,7 +168,7 @@ python3 scripts/build_docs.py
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `SEC_EDGAR_USER_AGENT` | `sec-8k-signal-api/1.0 (contact: admin@sec8k-signals.example)` | Declarative User-Agent sent to SEC EDGAR — set your own name + contact email before going live |
+| `SEC_EDGAR_USER_AGENT` | `sec-8k-signal-api/1.0 (tehygh@gmail.com)` | Declarative User-Agent sent to SEC EDGAR — set your own name + contact email before going live |
 | `RAPIDAPI_PROXY_SECRET` | unset | When set, business endpoints require the matching `X-RapidAPI-Proxy-Secret` header (401 otherwise); `/health` stays open |
 | `SUBMISSIONS_CACHE_TTL_SECONDS` | 300 | In-process cache for submissions JSON per CIK |
 | `TICKERS_CACHE_TTL_SECONDS` | 86400 | Cache for company_tickers.json |
