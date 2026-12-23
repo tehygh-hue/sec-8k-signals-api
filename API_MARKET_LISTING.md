@@ -11,7 +11,7 @@ English listing copy for API.market (20% fee, same-day payout, auto-generated MC
 | **Category** | Finance / Data (secondary: Business, Developer Tools) |
 | **Tags** | sec, edgar, 8-k, form-8k, filings, sec-filings, material-events, risk-signals, cyber-incident, item-1.05, item-5.02, executive-changes, restatement, bankruptcy, earnings, stock-research, financial-data, ai-agent, mcp |
 | **OpenAPI spec** | `docs/openapi.json` (OpenAPI 3.1, stable operationIds) |
-| **Base URL for listing** | `https://sec-8k-signal-api.onrender.com` (replace with your Render URL) |
+| **Base URL for listing** | `https://sec-8k-signals-api.onrender.com` |
 | **Health check** | `GET /health` |
 | **Auth** | API.market managed key (the header API.market shows in your dashboard, e.g. `Authorization: Bearer $API_MARKET_KEY`) |
 
@@ -80,7 +80,7 @@ Suggested rate limit: Free 1 req/s, Pro/Ultra 5 req/s.
 ### Company events — Apple, last 2 years
 
 ```bash
-curl -X POST "https://sec-8k-signal-api.onrender.com/v1/company-events" \
+curl -X POST "https://sec-8k-signals-api.onrender.com/v1/company-events" \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer $API_MARKET_KEY" \
   -d '{"ticker": "AAPL", "days": 730, "limit": 10}'
@@ -89,7 +89,7 @@ curl -X POST "https://sec-8k-signal-api.onrender.com/v1/company-events" \
 ### Company events — cyber incidents only (Item 1.05) for one CIK
 
 ```bash
-curl -X POST "https://sec-8k-signal-api.onrender.com/v1/company-events" \
+curl -X POST "https://sec-8k-signals-api.onrender.com/v1/company-events" \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer $API_MARKET_KEY" \
   -d '{"cik": "1020859", "days": 1825, "item_codes": ["1.05"]}'
@@ -98,7 +98,7 @@ curl -X POST "https://sec-8k-signal-api.onrender.com/v1/company-events" \
 ### Market-wide cyber incidents — last 90 days
 
 ```bash
-curl -X POST "https://sec-8k-signal-api.onrender.com/v1/cyber-incidents" \
+curl -X POST "https://sec-8k-signals-api.onrender.com/v1/cyber-incidents" \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer $API_MARKET_KEY" \
   -d '{"days": 90, "limit": 25}'
@@ -107,7 +107,7 @@ curl -X POST "https://sec-8k-signal-api.onrender.com/v1/cyber-incidents" \
 ### Market-wide executive changes — last 7 days
 
 ```bash
-curl -X POST "https://sec-8k-signal-api.onrender.com/v1/executive-changes" \
+curl -X POST "https://sec-8k-signals-api.onrender.com/v1/executive-changes" \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer $API_MARKET_KEY" \
   -d '{"days": 7, "limit": 25}'
@@ -116,7 +116,7 @@ curl -X POST "https://sec-8k-signal-api.onrender.com/v1/executive-changes" \
 ### One company's executive changes
 
 ```bash
-curl -X POST "https://sec-8k-signal-api.onrender.com/v1/executive-changes" \
+curl -X POST "https://sec-8k-signals-api.onrender.com/v1/executive-changes" \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer $API_MARKET_KEY" \
   -d '{"ticker": "AAPL", "days": 730}'

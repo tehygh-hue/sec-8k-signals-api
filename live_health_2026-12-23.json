@@ -1,0 +1,1 @@
+{"status":"ok","service":"sec-8k-signal-api","version":"1.0.0","sources":["sec_edgar_submissions","sec_edgar_full_text_search","sec_edgar_company_tickers"]}

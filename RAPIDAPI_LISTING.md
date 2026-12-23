@@ -11,7 +11,7 @@ Copy-paste copy for the RapidAPI Hub listing form. Everything below is English (
 | **One-line summary** | Score U.S. public companies' SEC Form 8-K filings — 0–100 severity score, alert level, event category, signals (MCP-ready) |
 | **Category** | Finance → Data & Analytics (secondary: Business) |
 | **Tags / keywords** | sec, edgar, 8-k, form 8k, filings, material events, risk signal, cyber incident, item 1.05, item 5.02, executive changes, restatement, bankruptcy, stock research, financial data, mcp |
-| **Base URL** | `https://sec-8k-signal-api.onrender.com` (replace with your Render URL) |
+| **Base URL** | `https://sec-8k-signals-api.onrender.com` |
 | **OpenAPI import** | Upload `docs/openapi.json` (RapidAPI → Add API → Import OpenAPI) |
 | **Auth** | API Key (RapidAPI managed: `X-RapidAPI-Key` + `X-RapidAPI-Host`) |
 | **Proxy secret** | Optional `X-RapidAPI-Proxy-Secret` (set `RAPIDAPI_PROXY_SECRET` on the server and the same value in RapidAPI's Secret Headers) |
@@ -127,7 +127,7 @@ Suggested RapidAPI settings: hard quota per plan (no pay-per-request overage), F
 ### 1) Company events — Apple, last 2 years
 
 ```bash
-curl -X POST "https://sec-8k-signal-api.onrender.com/v1/company-events" \
+curl -X POST "https://sec-8k-signals-api.onrender.com/v1/company-events" \
   -H "Content-Type: application/json" \
   -H "X-RapidAPI-Key: $RAPIDAPI_KEY" \
   -H "X-RapidAPI-Host: sec-8k-signal-api.p.rapidapi.com" \
@@ -137,7 +137,7 @@ curl -X POST "https://sec-8k-signal-api.onrender.com/v1/company-events" \
 ### 2) Company events — Item 1.05 cyber incidents only (United Natural Foods, CIK 1020859)
 
 ```bash
-curl -X POST "https://sec-8k-signal-api.onrender.com/v1/company-events" \
+curl -X POST "https://sec-8k-signals-api.onrender.com/v1/company-events" \
   -H "Content-Type: application/json" \
   -H "X-RapidAPI-Key: $RAPIDAPI_KEY" \
   -H "X-RapidAPI-Host: sec-8k-signal-api.p.rapidapi.com" \
@@ -147,7 +147,7 @@ curl -X POST "https://sec-8k-signal-api.onrender.com/v1/company-events" \
 ### 3) Market-wide cyber incidents — last 90 days
 
 ```bash
-curl -X POST "https://sec-8k-signal-api.onrender.com/v1/cyber-incidents" \
+curl -X POST "https://sec-8k-signals-api.onrender.com/v1/cyber-incidents" \
   -H "Content-Type: application/json" \
   -H "X-RapidAPI-Key: $RAPIDAPI_KEY" \
   -H "X-RapidAPI-Host: sec-8k-signal-api.p.rapidapi.com" \
@@ -157,7 +157,7 @@ curl -X POST "https://sec-8k-signal-api.onrender.com/v1/cyber-incidents" \
 ### 4) Market-wide executive changes — last 7 days
 
 ```bash
-curl -X POST "https://sec-8k-signal-api.onrender.com/v1/executive-changes" \
+curl -X POST "https://sec-8k-signals-api.onrender.com/v1/executive-changes" \
   -H "Content-Type: application/json" \
   -H "X-RapidAPI-Key: $RAPIDAPI_KEY" \
   -H "X-RapidAPI-Host: sec-8k-signal-api.p.rapidapi.com" \
@@ -167,7 +167,7 @@ curl -X POST "https://sec-8k-signal-api.onrender.com/v1/executive-changes" \
 ### 5) One company's executive changes
 
 ```bash
-curl -X POST "https://sec-8k-signal-api.onrender.com/v1/executive-changes" \
+curl -X POST "https://sec-8k-signals-api.onrender.com/v1/executive-changes" \
   -H "Content-Type: application/json" \
   -H "X-RapidAPI-Key: $RAPIDAPI_KEY" \
   -H "X-RapidAPI-Host: sec-8k-signal-api.p.rapidapi.com" \
