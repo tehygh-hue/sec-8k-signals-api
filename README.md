@@ -10,7 +10,7 @@ Part of the Track 3 high-value B2B API line (`monetization_2500/rapidapi-06-sec-
 | --- | --- |
 | Base URL | https://sec-8k-signals-api.onrender.com |
 | Health check | https://sec-8k-signals-api.onrender.com/health — HTTP 200 `{"status":"ok", ...}` (verified 2026-12-25) |
-| Docs / OpenAPI | https://sec-8k-signals-api.onrender.com/docs · https://sec-8k-signals-api.onrender.com/openapi.json (identical to `docs/openapi.json` in this repo) |
+| Docs / OpenAPI | https://sec-8k-signals-api.onrender.com/docs · https://sec-8k-signals-api.onrender.com/openapi.json (repo `docs/openapi.json` is canonical — updated 2026-12-25; reflected in live `/openapi.json` after the next Render deploy) |
 | API.market listing | https://api.market/store/workflowrefugee/sec-8k-signals — **In Review** (re-submitted 2026-12-24; store preview returns 404 until approved) |
 | MCP endpoint | https://prod.api.market/api/mcp/workflowrefugee/sec-8k-signals — activates after API.market approval |
 | Catalog / hub | https://tehygh-hue.github.io/b2b-api-mcp-hub/#sec-8k-signals |
