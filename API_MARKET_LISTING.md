@@ -1,5 +1,7 @@
 # API.market Listing — SEC EDGAR 8-K Material Event & Risk Signal API
 
+> Status (2026-12-25): submitted to API.market — **In Review** (re-submitted 2026-12-24). Active plans: **Free trial** $0 · 50 calls / 7 days (HARD) · **Pro** $19/mo · 1,000 · **Ultra** $49/mo · 5,000. Live health: https://sec-8k-signals-api.onrender.com/health · Catalog: https://tehygh-hue.github.io/b2b-api-mcp-hub/#sec-8k-signals
+
 English listing copy for API.market (20% fee, same-day payout, auto-generated MCP endpoint from OpenAPI).
 
 ## Listing fields
@@ -69,7 +71,7 @@ Every response is a self-describing JSON envelope: `api_version`, `service`, `en
 
 | Plan | Price | Quota | Notes |
 | --- | --- | --- | --- |
-| **Free** | $0 / mo | 20 requests / month | Evaluation, single-company lookups |
+| **Free trial** | $0 | 50 calls / 7 days (HARD) | Evaluation, single-company lookups |
 | **Pro** | $19 / mo | 1,000 requests / month | Researchers / analysts tracking a watchlist of companies |
 | **Ultra** | $49 / mo | 5,000 requests / month | High-volume market-wide monitoring and agent pipelines |
 
@@ -319,7 +321,7 @@ alert_level:  critical 80–100 · high 60–79 · medium 40–59 · low 20–39
 3. In API.market dashboard: **Create API → Import from OpenAPI** and upload `docs/openapi.json` (or paste the deployed `/openapi.json`).
 4. Set base URL to `https://<service>` and configure auth as API.market requires.
 5. Check that API.market auto-generated the MCP endpoint and exposes the 4 tools (`health_check`, `company_8k_events`, `cyber_incident_8k_events`, `executive_change_8k_events`).
-6. Create the plans (Free 20/mo · Pro $19 1,000/mo · Ultra $49 5,000/mo).
+6. Create the plans (Free trial $0 · 50 calls / 7 days HARD limit · Pro $19 1,000/mo · Ultra $49 5,000/mo).
 7. Test an end-to-end call through the marketplace and through the MCP endpoint.
 
 ## Notes

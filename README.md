@@ -4,6 +4,37 @@ FastAPI service that turns U.S. public companies' **Form 8-K** filings (official
 
 Part of the Track 3 high-value B2B API line (`monetization_2500/rapidapi-06-sec-8k-signals`). Built to be listed on **API.market / RapidAPI / Zyla** with an auto-generated **MCP endpoint** (stable `operationId`s in OpenAPI 3.1).
 
+## Live deployment & status (2026-12-25)
+
+| Item | Value |
+| --- | --- |
+| Base URL | https://sec-8k-signals-api.onrender.com |
+| Health check | https://sec-8k-signals-api.onrender.com/health — HTTP 200 `{"status":"ok", ...}` (verified 2026-12-25) |
+| Docs / OpenAPI | https://sec-8k-signals-api.onrender.com/docs · https://sec-8k-signals-api.onrender.com/openapi.json (identical to `docs/openapi.json` in this repo) |
+| API.market listing | https://api.market/store/workflowrefugee/sec-8k-signals — **In Review** (re-submitted 2026-12-24; store preview returns 404 until approved) |
+| MCP endpoint | https://prod.api.market/api/mcp/workflowrefugee/sec-8k-signals — activates after API.market approval |
+| Catalog / hub | https://tehygh-hue.github.io/b2b-api-mcp-hub/#sec-8k-signals |
+
+### Quick start (live)
+
+```bash
+curl -X POST "https://sec-8k-signals-api.onrender.com/v1/company-events" \
+  -H "Content-Type: application/json" \
+  -d '{"ticker": "AAPL", "days": 730, "limit": 10}'
+```
+
+Direct calls to the Render URL above need no auth header (verified 2026-12-25). Through the API.market gateway, add the auth header shown in the API.market dashboard.
+
+### Pricing (API.market, 2026-12-24)
+
+| Plan | Price | Quota | Limit | Notes |
+| --- | --- | --- | --- | --- |
+| **Free trial** | $0 | 50 calls / 7 days | HARD — no overage calls | Evaluation, all 5 endpoints |
+| **Pro** | $19 / mo | 1,000 calls / mo | HARD | Researchers / analysts tracking a watchlist of companies |
+| **Ultra** | $49 / mo | 5,000 calls / mo | HARD | High-volume market-wide monitoring and agent pipelines |
+
+The RapidAPI draft (`RAPIDAPI_LISTING.md`) keeps a separate ladder: Free 20/mo · Pro $19/mo 1,000 · Ultra $49/mo 5,000 (not submitted yet).
+
 ## Endpoints
 
 | Method | Path | operationId (MCP tool name) | Purpose |
